@@ -1,34 +1,23 @@
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { Plus, FileText, Shield, Calendar, AlertTriangle, Clock, CheckCircle, Library, RefreshCw } from "lucide-react";
+import { Plus, FileText, Calendar, AlertTriangle, Clock, CheckCircle, Library, RefreshCw } from "lucide-react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { getQueryFn } from "@/lib/queryClient";
-import { Header } from "@/components/Header";
-import { StatsCards } from "@/components/StatsCards";
 import { useFeatures } from "@/hooks/useFeatures";
-
-interface DashboardStats {
-  totalCompanies: number;
-  totalDocuments: number;
-  pendingActions: number;
-  expiringSoon: number;
-  completedActions: number;
-  riskScore: number;
-}
+import { QhseShell } from "@/components/QhseShell";
 
 interface RecentActivity {
   id: string;
-  type: 'document_created' | 'document_updated' | 'action_completed' | 'comment_added';
+  type: "document_created" | "document_updated" | "action_completed" | "comment_added";
   title: string;
   description: string;
   timestamp: string;
-  priority?: 'high' | 'medium' | 'low';
+  priority?: "high" | "medium" | "low";
 }
 
 export default function Home() {
@@ -36,293 +25,136 @@ export default function Home() {
   const { hasFeature } = useFeatures();
 
   const { data: stats, isLoading: statsLoading } = useQuery({
-    queryKey: ['/api/dashboard/stats'],
+    queryKey: ["/api/dashboard/stats"],
     queryFn: getQueryFn({ on401: "returnNull" }),
     enabled: !!user,
   });
 
   const { data: recentActivity, isLoading: activityLoading } = useQuery({
-    queryKey: ['/api/dashboard/activity'],
+    queryKey: ["/api/dashboard/activity"],
     queryFn: getQueryFn({ on401: "returnNull" }),
     enabled: !!user,
   });
 
   const { data: expiringDocuments, isLoading: expiringLoading } = useQuery({
-    queryKey: ['/api/documents/expiring'],
+    queryKey: ["/api/documents/expiring"],
     queryFn: getQueryFn({ on401: "returnNull" }),
     enabled: !!user,
   });
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <div className="flex items-center justify-center min-h-screen bg-[#09101c]">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-2 text-gray-600">Chargement...</p>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-400 mx-auto" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-
-      {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Quick Actions */}
-        <div className="mb-8">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Actions rapides</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card className="hover:shadow-md transition-shadow cursor-pointer">
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <Plus className="h-5 w-5 text-blue-600" />
-                    <CardTitle className="text-sm">Nouveau DUERP</CardTitle>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <Link href="/duerp-start">
-                  <Button size="sm" className="w-full">
-                    Créer un document
-                  </Button>
-                </Link>
-              </CardContent>
-            </Card>
-
-            <Card className="hover:shadow-md transition-shadow cursor-pointer">
-              <CardHeader className="pb-3">
-                <div className="flex items-center space-x-2">
-                  <FileText className="h-5 w-5 text-green-600" />
-                  <CardTitle className="text-sm">Documents existants</CardTitle>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <Link href="/documents">
-                  <Button variant="outline" size="sm" className="w-full">
-                    Voir tous
-                  </Button>
-                </Link>
-              </CardContent>
-            </Card>
-
-            <Card className="hover:shadow-md transition-shadow cursor-pointer">
-              <CardHeader className="pb-3">
-                <div className="flex items-center space-x-2">
-                  <RefreshCw className="h-5 w-5 text-purple-600" />
-                  <CardTitle className="text-sm">Révisions</CardTitle>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <Link href="/revisions">
-                  <Button variant="outline" size="sm" className="w-full">
-                    Suivi des révisions
-                  </Button>
-                </Link>
-              </CardContent>
-            </Card>
-
-            <Card className="hover:shadow-md transition-shadow cursor-pointer">
-              <CardHeader className="pb-3">
-                <div className="flex items-center space-x-2">
-                  <Library className="h-5 w-5 text-orange-600" />
-                  <CardTitle className="text-sm">Bibliothèque</CardTitle>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <Link href="/risk-library">
-                  <Button variant="outline" size="sm" className="w-full">
-                    Voir les risques
-                  </Button>
-                </Link>
-              </CardContent>
-            </Card>
-
-            {hasFeature('incident_management') && (
-              <Card className="hover:shadow-md transition-shadow cursor-pointer">
-                <CardHeader className="pb-3">
-                  <div className="flex items-center space-x-2">
-                    <AlertTriangle className="h-5 w-5 text-red-600" />
-                    <CardTitle className="text-sm">Incidents</CardTitle>
+    <QhseShell title="Dashboard QHSE" subtitle="Vue globale DUERP, PAPRIPACT et modules opérationnels.">
+      <div className="space-y-6">
+        <div>
+          <h2 className="text-lg font-semibold mb-4">Actions rapides</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">
+            {[
+              { href: "/duerp-start", icon: Plus, title: "Nouveau DUERP", cta: "Créer" },
+              { href: "/documents", icon: FileText, title: "Mes DUERP", cta: "Ouvrir" },
+              { href: "/revisions", icon: RefreshCw, title: "Révisions", cta: "Suivre" },
+              { href: "/risk-library", icon: Library, title: "Bibliothèque", cta: "Consulter" },
+              ...(hasFeature("incident_management")
+                ? [{ href: "/incidents", icon: AlertTriangle, title: "Incidents", cta: "Gérer" }]
+                : []),
+            ].map((item) => (
+              <Card key={item.title} className="bg-[#162235] border-[#274166]">
+                <CardHeader className="pb-2">
+                  <div className="flex items-center gap-2 text-[#dde6f0]">
+                    <item.icon className="h-4 w-4 text-blue-300" />
+                    <CardTitle className="text-sm">{item.title}</CardTitle>
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <Link href="/incidents">
-                    <Button variant="outline" size="sm" className="w-full">Ouvrir</Button>
+                  <Link href={item.href}>
+                    <Button size="sm" className="w-full bg-blue-600 hover:bg-blue-500">
+                      {item.cta}
+                    </Button>
                   </Link>
                 </CardContent>
               </Card>
-            )}
+            ))}
           </div>
         </div>
 
-        {/* Stats Dashboard */}
-        <div className="mb-8">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Vue d'ensemble</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {statsLoading ? (
-              Array.from({ length: 4 }).map((_, i) => (
-                <Card key={i}>
-                  <CardContent className="p-6">
-                    <Skeleton className="h-4 w-16 mb-2" />
-                    <Skeleton className="h-8 w-12 mb-2" />
-                    <Skeleton className="h-3 w-20" />
-                  </CardContent>
-                </Card>
-              ))
-            ) : (
-              <>
-                <Card>
-                  <CardContent className="p-6">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm font-medium text-gray-600">Documents DUERP</p>
-                        <p className="text-2xl font-bold text-gray-900">{stats?.totalDocuments || 0}</p>
-                        <p className="text-xs text-gray-500">Total créés</p>
-                      </div>
-                      <FileText className="h-8 w-8 text-blue-600" />
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+          {statsLoading
+            ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 bg-[#1c2d42]" />)
+            : [
+                { label: "Documents DUERP", value: stats?.totalDocuments || 0, icon: FileText },
+                { label: "Actions en cours", value: stats?.pendingActions || 0, icon: Clock },
+                { label: "Actions terminées", value: stats?.completedActions || 0, icon: CheckCircle },
+                { label: "Révisions proches", value: stats?.expiringSoon || 0, icon: Calendar },
+              ].map((kpi) => (
+                <Card key={kpi.label} className="bg-[#162235] border-[#274166]">
+                  <CardContent className="p-4 flex items-center justify-between">
+                    <div>
+                      <div className="text-xs uppercase tracking-widest text-[#8fa8c0]">{kpi.label}</div>
+                      <div className="text-3xl font-bold mt-1">{kpi.value}</div>
                     </div>
+                    <kpi.icon className="h-8 w-8 text-blue-300/70" />
                   </CardContent>
                 </Card>
-
-                <Card>
-                  <CardContent className="p-6">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm font-medium text-gray-600">Actions en cours</p>
-                        <p className="text-2xl font-bold text-gray-900">{stats?.pendingActions || 0}</p>
-                        <p className="text-xs text-gray-500">À traiter</p>
-                      </div>
-                      <Clock className="h-8 w-8 text-orange-600" />
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardContent className="p-6">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm font-medium text-gray-600">Actions terminées</p>
-                        <p className="text-2xl font-bold text-gray-900">{stats?.completedActions || 0}</p>
-                        <p className="text-xs text-gray-500">Ce mois</p>
-                      </div>
-                      <CheckCircle className="h-8 w-8 text-green-600" />
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardContent className="p-6">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm font-medium text-gray-600">Révisions à venir</p>
-                        <p className="text-2xl font-bold text-gray-900">{stats?.expiringSoon || 0}</p>
-                        <p className="text-xs text-gray-500">Dans 30 jours</p>
-                      </div>
-                      <Calendar className="h-8 w-8 text-red-600" />
-                    </div>
-                  </CardContent>
-                </Card>
-              </>
-            )}
-          </div>
+              ))}
         </div>
 
-        {/* Alerts and Recent Activity */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Alerts */}
-          <div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Alertes importantes</h3>
-            <div className="space-y-3">
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <Card className="bg-[#162235] border-[#274166]">
+            <CardHeader>
+              <CardTitle className="text-base">Alertes importantes</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
               {expiringLoading ? (
-                Array.from({ length: 2 }).map((_, i) => (
-                  <div key={i} className="border rounded-lg p-4">
-                    <Skeleton className="h-4 w-3/4 mb-2" />
-                    <Skeleton className="h-3 w-1/2" />
-                  </div>
-                ))
+                <Skeleton className="h-10 bg-[#1c2d42]" />
               ) : expiringDocuments?.length > 0 ? (
                 expiringDocuments.map((doc: any) => (
-                  <Alert key={doc.id} className="border-orange-200 bg-orange-50">
-                    <AlertTriangle className="h-4 w-4 text-orange-600" />
-                    <AlertDescription className="text-orange-800">
-                      Le document DUERP de <strong>{doc.companyName}</strong> expire le{' '}
-                      {new Date(doc.nextReviewDate).toLocaleDateString('fr-FR')}
+                  <Alert key={doc.id} className="border-orange-500/30 bg-orange-500/10 text-orange-100">
+                    <AlertTriangle className="h-4 w-4 text-orange-300" />
+                    <AlertDescription>
+                      DUERP <strong>{doc.companyName}</strong> - révision le{" "}
+                      {new Date(doc.nextReviewDate).toLocaleDateString("fr-FR")}
                     </AlertDescription>
                   </Alert>
                 ))
               ) : (
-                <Alert className="border-green-200 bg-green-50">
-                  <CheckCircle className="h-4 w-4 text-green-600" />
-                  <AlertDescription className="text-green-800">
-                    Aucune alerte importante pour le moment
-                  </AlertDescription>
-                </Alert>
+                <p className="text-sm text-[#8fa8c0]">Aucune alerte importante.</p>
               )}
-            </div>
-          </div>
+            </CardContent>
+          </Card>
 
-          {/* Recent Activity */}
-          <div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Activité récente</h3>
-            <Card>
-              <CardContent className="p-6">
-                {activityLoading ? (
-                  <div className="space-y-4">
-                    {Array.from({ length: 3 }).map((_, i) => (
-                      <div key={i} className="flex items-start space-x-3">
-                        <Skeleton className="h-8 w-8 rounded-full" />
-                        <div className="flex-1">
-                          <Skeleton className="h-4 w-3/4 mb-2" />
-                          <Skeleton className="h-3 w-1/2" />
-                        </div>
-                      </div>
-                    ))}
+          <Card className="bg-[#162235] border-[#274166]">
+            <CardHeader>
+              <CardTitle className="text-base">Activité récente</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {activityLoading ? (
+                <Skeleton className="h-10 bg-[#1c2d42]" />
+              ) : recentActivity?.length > 0 ? (
+                recentActivity.slice(0, 6).map((activity: RecentActivity) => (
+                  <div key={activity.id} className="flex items-start justify-between border-b border-[#274166] pb-2">
+                    <div>
+                      <p className="text-sm font-medium">{activity.title}</p>
+                      <p className="text-xs text-[#8fa8c0]">{activity.description}</p>
+                    </div>
+                    {activity.priority ? <Badge variant="secondary">{activity.priority}</Badge> : null}
                   </div>
-                ) : recentActivity?.length > 0 ? (
-                  <div className="space-y-4">
-                    {recentActivity.map((activity: RecentActivity) => (
-                      <div key={activity.id} className="flex items-start space-x-3">
-                        <div className="flex-shrink-0">
-                          {activity.type === 'document_created' && (
-                            <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
-                              <FileText className="h-4 w-4 text-blue-600" />
-                            </div>
-                          )}
-                          {activity.type === 'action_completed' && (
-                            <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
-                              <CheckCircle className="h-4 w-4 text-green-600" />
-                            </div>
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between">
-                            <p className="text-sm font-medium text-gray-900">{activity.title}</p>
-                            {activity.priority && (
-                              <Badge variant={activity.priority === 'high' ? 'destructive' : 'secondary'}>
-                                {activity.priority}
-                              </Badge>
-                            )}
-                          </div>
-                          <p className="text-sm text-gray-500">{activity.description}</p>
-                          <p className="text-xs text-gray-400 mt-1">{activity.timestamp}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-8 text-gray-500">
-                    <FileText className="h-12 w-12 mx-auto mb-3 text-gray-400" />
-                    <p>Aucune activité récente</p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </div>
+                ))
+              ) : (
+                <p className="text-sm text-[#8fa8c0]">Aucune activité récente.</p>
+              )}
+            </CardContent>
+          </Card>
         </div>
       </div>
-    </div>
+    </QhseShell>
   );
 }

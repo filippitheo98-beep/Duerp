@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { useLocation } from 'wouter';
-import { Header } from '@/components/Header';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { apiRequest, getQueryFn } from '@/lib/queryClient';
@@ -37,6 +36,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { QhseShell } from '@/components/QhseShell';
 
 export default function NewDuerpGenerator() {
   const { toast } = useToast();
@@ -822,10 +822,8 @@ export default function NewDuerpGenerator() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <QhseShell title="Générateur DUERP" subtitle="Création, cotation et plan d'action en mode automatique ou manuel.">
+      <div className="max-w-7xl space-y-4">
         <div className="mb-4 p-3 border rounded-lg bg-muted/30 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className="text-sm text-muted-foreground">Mode en cours:</span>
@@ -978,6 +976,6 @@ export default function NewDuerpGenerator() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </QhseShell>
   );
 }

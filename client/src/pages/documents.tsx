@@ -35,10 +35,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Header } from '@/components/Header';
 import { getQueryFn, apiRequest } from '@/lib/queryClient';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
+import { QhseShell } from '@/components/QhseShell';
 
 interface Document {
   id: number;
@@ -179,19 +179,17 @@ export default function Documents() {
   const overdueCount = documents?.filter((d: Document) => d.nextReviewDate && new Date(d.nextReviewDate) < new Date()).length || 0;
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <QhseShell title="Mes DUERP" subtitle="Gestion centralisée des documents, révisions et exports.">
+      <div className="max-w-7xl space-y-6">
         <div className="flex items-center justify-between mb-6">
           <div>
             <h1 className="text-2xl font-bold">Mes DUERP</h1>
-            <p className="text-muted-foreground">
+            <p className="text-[#8fa8c0]">
               Retrouvez et gérez vos Documents Uniques d'Évaluation des Risques
             </p>
           </div>
-          <Button asChild>
-            <Link href="/duerp-generator">
+          <Button asChild className="bg-blue-600 hover:bg-blue-500">
+            <Link href="/duerp-start">
               <Plus className="h-4 w-4 mr-2" />
               Nouveau DUERP
             </Link>
@@ -199,7 +197,7 @@ export default function Documents() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-          <Card>
+          <Card className="bg-[#162235] border-[#274166]">
             <CardContent className="p-4 flex items-center gap-3">
               <CheckCircle className="h-5 w-5 text-green-500" />
               <div>
@@ -208,7 +206,7 @@ export default function Documents() {
               </div>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="bg-[#162235] border-[#274166]">
             <CardContent className="p-4 flex items-center gap-3">
               <Clock className="h-5 w-5 text-yellow-500" />
               <div>
@@ -217,7 +215,7 @@ export default function Documents() {
               </div>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="bg-[#162235] border-[#274166]">
             <CardContent className="p-4 flex items-center gap-3">
               <AlertTriangle className="h-5 w-5 text-red-500" />
               <div>
@@ -235,7 +233,7 @@ export default function Documents() {
               placeholder="Rechercher par nom..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
+              className="pl-10 bg-[#111e2e] border-[#274166]"
             />
           </div>
           <div className="flex gap-2">
@@ -245,6 +243,7 @@ export default function Documents() {
                 variant={statusFilter === filter ? 'default' : 'outline'}
                 onClick={() => setStatusFilter(filter)}
                 size="sm"
+                className={statusFilter === filter ? "bg-blue-600 hover:bg-blue-500" : "border-[#274166] bg-[#162235]"}
               >
                 {filter === 'all' ? 'Tous' : filter === 'active' ? 'Actifs' : filter === 'draft' ? 'Brouillons' : 'Expirés'}
               </Button>
@@ -272,8 +271,8 @@ export default function Documents() {
                 ? "Aucun document ne correspond à vos critères."
                 : "Vous n'avez pas encore créé de DUERP."}
             </p>
-            <Button asChild>
-              <Link href="/duerp-generator">
+            <Button asChild className="bg-blue-600 hover:bg-blue-500">
+              <Link href="/duerp-start">
                 <Plus className="h-4 w-4 mr-2" />
                 Créer votre premier DUERP
               </Link>
@@ -287,7 +286,7 @@ export default function Documents() {
               const isDueSoon = daysUntilReview !== null && daysUntilReview >= 0 && daysUntilReview <= 30;
               
               return (
-                <Card key={doc.id} className={`hover:shadow-md transition-shadow ${isOverdue ? 'border-red-200' : isDueSoon ? 'border-yellow-200' : ''}`}>
+                <Card key={doc.id} className={`bg-[#162235] border-[#274166] hover:shadow-md transition-shadow ${isOverdue ? 'border-red-500/50' : isDueSoon ? 'border-yellow-500/50' : ''}`}>
                   <CardContent className="p-5">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                       <div className="flex-1">
@@ -395,6 +394,6 @@ export default function Documents() {
           </div>
         )}
       </div>
-    </div>
+    </QhseShell>
   );
 }
