@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { getQueryFn } from "@/lib/queryClient";
 import { Header } from "@/components/Header";
 import { StatsCards } from "@/components/StatsCards";
+import { useFeatures } from "@/hooks/useFeatures";
 
 interface DashboardStats {
   totalCompanies: number;
@@ -32,6 +33,7 @@ interface RecentActivity {
 
 export default function Home() {
   const { user, isLoading } = useAuth();
+  const { hasFeature } = useFeatures();
 
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ['/api/dashboard/stats'],
@@ -82,7 +84,7 @@ export default function Home() {
                 </div>
               </CardHeader>
               <CardContent>
-                <Link href="/duerp-generator">
+                <Link href="/duerp-start">
                   <Button size="sm" className="w-full">
                     Créer un document
                   </Button>
@@ -137,6 +139,22 @@ export default function Home() {
                 </Link>
               </CardContent>
             </Card>
+
+            {hasFeature('incident_management') && (
+              <Card className="hover:shadow-md transition-shadow cursor-pointer">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center space-x-2">
+                    <AlertTriangle className="h-5 w-5 text-red-600" />
+                    <CardTitle className="text-sm">Incidents</CardTitle>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <Link href="/incidents">
+                    <Button variant="outline" size="sm" className="w-full">Ouvrir</Button>
+                  </Link>
+                </CardContent>
+              </Card>
+            )}
           </div>
         </div>
 

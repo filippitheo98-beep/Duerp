@@ -25,12 +25,27 @@ import type {
   WorkUnit
 } from '@shared/schema';
 import { SelectiveUpdateModal } from '@/components/SelectiveUpdateModal';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 export default function NewDuerpGenerator() {
   const { toast } = useToast();
   const { isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
   const [location] = useLocation();
+  const modeFromUrl = (new URLSearchParams(window.location.search).get("mode") || "").toLowerCase();
+  const [entryMode, setEntryMode] = useState<'auto' | 'manual'>(modeFromUrl === "manual" ? "manual" : "auto");
+  const [showSwitchToAutoDialog, setShowSwitchToAutoDialog] = useState(false);
   
   // États principaux
   const [currentStep, setCurrentStep] = useState(1);
@@ -67,6 +82,7 @@ export default function NewDuerpGenerator() {
     title: string;
     version?: string;
     status?: string;
+    entryMode?: 'auto' | 'manual';
     workUnitsData?: WorkUnit[];
     sites?: Site[];
     locations?: Location[];
@@ -98,6 +114,7 @@ export default function NewDuerpGenerator() {
       setPreventionMeasures(existingDocument.preventionMeasures || []);
       setFinalRisks(existingDocument.finalRisks || []);
       setDuerpWorkUnits(existingDocument.workUnitsData || []);
+      setEntryMode(existingDocument.entryMode === "manual" ? "manual" : "auto");
       setIsFinalized(existingDocument.status === 'active');
       setSites(existingDocument.sites || []);
       
@@ -560,6 +577,7 @@ export default function NewDuerpGenerator() {
     const data = {
       companyId: company.id,
       title: `${company.name} - DUERP`,
+      entryMode,
       workUnitsData: duerpWorkUnits,
       sites,
       locations,
@@ -634,6 +652,7 @@ export default function NewDuerpGenerator() {
     saveDuerpMutation.mutate({
       companyId: company.id,
       title: `${company.name} - DUERP`,
+      entryMode,
       workUnitsData: duerpWorkUnits,
       sites,
       locations,
@@ -787,12 +806,54 @@ export default function NewDuerpGenerator() {
   };
 
   const isLoading = isLoadingDocument || isLoadingCompany;
+  const switchToManual = () => {
+    setEntryMode('manual');
+    toast({ title: "Mode expert activé", description: "Vous pouvez désormais éditer librement toutes les données." });
+  };
+  const switchToAutoWithStrategy = (strategy: "fill-gaps" | "suggest-only") => {
+    setEntryMode('auto');
+    setShowSwitchToAutoDialog(false);
+    toast({
+      title: "Mode automatique activé",
+      description: strategy === "fill-gaps"
+        ? "Les compléments automatiques seront appliqués uniquement sur les éléments manquants."
+        : "Les suggestions automatiques seront proposées sans écraser vos données.",
+    });
+  };
 
   return (
     <div className="min-h-screen bg-background">
       <Header />
       
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-4 p-3 border rounded-lg bg-muted/30 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground">Mode en cours:</span>
+            <Badge variant={entryMode === "auto" ? "default" : "secondary"}>
+              {entryMode === "auto" ? "Automatique" : "Manuel (expert)"}
+            </Badge>
+          </div>
+          {!isViewMode && (
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                variant={entryMode === "auto" ? "default" : "outline"}
+                onClick={() => setShowSwitchToAutoDialog(true)}
+                disabled={entryMode === "auto"}
+              >
+                Basculer en automatique
+              </Button>
+              <Button
+                size="sm"
+                variant={entryMode === "manual" ? "default" : "outline"}
+                onClick={switchToManual}
+                disabled={entryMode === "manual"}
+              >
+                Basculer en manuel
+              </Button>
+            </div>
+          )}
+        </div>
         <StepperDuerp
           currentStep={currentStep}
           totalSteps={5}
@@ -897,6 +958,26 @@ export default function NewDuerpGenerator() {
           });
         }}
       />
+
+      <AlertDialog open={showSwitchToAutoDialog} onOpenChange={setShowSwitchToAutoDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Basculer vers le mode automatique</AlertDialogTitle>
+            <AlertDialogDescription>
+              Choisissez comment utiliser l'automatisation sur vos données manuelles existantes.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogAction onClick={() => switchToAutoWithStrategy("suggest-only")}>
+              Suggestions non appliquées
+            </AlertDialogAction>
+            <AlertDialogAction onClick={() => switchToAutoWithStrategy("fill-gaps")}>
+              Compléter les manques
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

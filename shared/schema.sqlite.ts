@@ -60,6 +60,7 @@ export const duerpDocuments = sqliteTable("duerp_documents", {
   title: text("title").notNull(),
   version: text("version").default("1.0"),
   status: text("status").default("draft"),
+  entryMode: text("entry_mode").default("auto"),
 
   // Nouvelle structure hiérarchique (Unités de travail au premier niveau)
   workUnitsData: text("work_units_data", { mode: "json" }).$type<WorkUnit[]>().default([]),
@@ -98,6 +99,7 @@ export const actions = sqliteTable("actions", {
   dueDate: integer("due_date", { mode: "timestamp_ms" }),
   completedAt: integer("completed_at", { mode: "timestamp_ms" }),
   sourceType: text("source_type"),
+  originMode: text("origin_mode").default("manual"),
   sourceId: text("source_id"),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).default(nowMs),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).default(nowMs),
@@ -177,6 +179,98 @@ export const customMeasures = sqliteTable("custom_measures", {
   family: text("family").notNull(),
   measure: text("measure").notNull(),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).default(nowMs),
+});
+
+export const plans = sqliteTable("plans", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  code: text("code").notNull().unique(),
+  name: text("name").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).default(nowMs),
+});
+
+export const planFeatures = sqliteTable("plan_features", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  planId: integer("plan_id").references(() => plans.id).notNull(),
+  featureKey: text("feature_key").notNull(),
+  enabled: integer("enabled", { mode: "boolean" }).default(true),
+});
+
+export const companySubscriptions = sqliteTable("company_subscriptions", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  companyId: integer("company_id").references(() => companies.id).notNull().unique(),
+  planId: integer("plan_id").references(() => plans.id).notNull(),
+  isActive: integer("is_active", { mode: "boolean" }).default(true),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).default(nowMs),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).default(nowMs),
+});
+
+export const companyFeatureOverrides = sqliteTable("company_feature_overrides", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  companyId: integer("company_id").references(() => companies.id).notNull(),
+  featureKey: text("feature_key").notNull(),
+  enabled: integer("enabled", { mode: "boolean" }).notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).default(nowMs),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).default(nowMs),
+});
+
+export const userFeatureOverrides = sqliteTable("user_feature_overrides", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  featureKey: text("feature_key").notNull(),
+  enabled: integer("enabled", { mode: "boolean" }).notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).default(nowMs),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).default(nowMs),
+});
+
+export const incidents = sqliteTable("incidents", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  companyId: integer("company_id").references(() => companies.id).notNull(),
+  title: text("title").notNull(),
+  description: text("description"),
+  severity: text("severity").default("medium"),
+  status: text("status").default("open"),
+  occurredAt: integer("occurred_at", { mode: "timestamp_ms" }),
+  reportedBy: integer("reported_by").references(() => users.id),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).default(nowMs),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).default(nowMs),
+});
+
+export const audits = sqliteTable("audits", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  companyId: integer("company_id").references(() => companies.id).notNull(),
+  title: text("title").notNull(),
+  scope: text("scope"),
+  status: text("status").default("planned"),
+  dueDate: integer("due_date", { mode: "timestamp_ms" }),
+  auditorId: integer("auditor_id").references(() => users.id),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).default(nowMs),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).default(nowMs),
+});
+
+export const regulatoryItems = sqliteTable("regulatory_items", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  companyId: integer("company_id").references(() => companies.id).notNull(),
+  title: text("title").notNull(),
+  reference: text("reference"),
+  category: text("category").default("general"),
+  status: text("status").default("to_review"),
+  dueDate: integer("due_date", { mode: "timestamp_ms" }),
+  notes: text("notes"),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).default(nowMs),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).default(nowMs),
+});
+
+export const managedDocuments = sqliteTable("managed_documents", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  companyId: integer("company_id").references(() => companies.id).notNull(),
+  title: text("title").notNull(),
+  documentType: text("document_type").default("procedure"),
+  version: text("version").default("1.0"),
+  status: text("status").default("draft"),
+  ownerId: integer("owner_id").references(() => users.id),
+  fileUrl: text("file_url"),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).default(nowMs),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).default(nowMs),
 });
 
 // Comments and collaboration

@@ -20,4 +20,13 @@ export const riskFamilies = (usePostgres ? schemaPg.riskFamilies : schemaSqlite.
 export const customMeasures = (usePostgres ? schemaPg.customMeasures : schemaSqlite.customMeasures) as any;
 export const outboxEvents = (usePostgres ? schemaPg.outboxEvents : schemaSqlite.outboxEvents) as any;
 export const syncState = (usePostgres ? schemaPg.syncState : schemaSqlite.syncState) as any;
+export const plans = (usePostgres ? schemaPg.plans : schemaSqlite.plans) as any;
+export const planFeatures = (usePostgres ? schemaPg.planFeatures : schemaSqlite.planFeatures) as any;
+export const companySubscriptions = (usePostgres ? schemaPg.companySubscriptions : schemaSqlite.companySubscriptions) as any;
+export const companyFeatureOverrides = (usePostgres ? schemaPg.companyFeatureOverrides : schemaSqlite.companyFeatureOverrides) as any;
+export const userFeatureOverrides = (usePostgres ? schemaPg.userFeatureOverrides : schemaSqlite.userFeatureOverrides) as any;
+export const incidents = (usePostgres ? schemaPg.incidents : schemaSqlite.incidents) as any;
+export const audits = (usePostgres ? schemaPg.audits : schemaSqlite.audits) as any;
+export const regulatoryItems = (usePostgres ? schemaPg.regulatoryItems : schemaSqlite.regulatoryItems) as any;
+export const managedDocuments = (usePostgres ? schemaPg.managedDocuments : schemaSqlite.managedDocuments) as any;
 

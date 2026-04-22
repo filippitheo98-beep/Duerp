@@ -22,6 +22,9 @@ type AppConfig = {
   openAiApiKeyPresent: boolean;
   openAiModel: string;
 };
+type FeatureResponse = {
+  features: Record<string, boolean>;
+};
 
 export default function Parametres() {
   const [, navigate] = useLocation();
@@ -31,6 +34,7 @@ export default function Parametres() {
   const [openAiKey, setOpenAiKey] = useState("");
   const [openAiModel, setOpenAiModel] = useState("gpt-4o-mini");
   const [iaError, setIaError] = useState<string | null>(null);
+  const [planCode, setPlanCode] = useState<"BASIC" | "PRO" | "PREMIUM">("BASIC");
 
   const u = user as { email?: string; firstName?: string; lastName?: string } | undefined;
 
@@ -68,6 +72,26 @@ export default function Parametres() {
     },
     onError: (e: any) => {
       setIaError(e?.message || "Impossible d'enregistrer la configuration IA.");
+    },
+  });
+
+  const featuresQuery = useQuery({
+    queryKey: ["/api/features/me"],
+    queryFn: async () => {
+      const res = await fetch("/api/features/me", { credentials: "include" });
+      if (!res.ok) throw new Error(await res.text());
+      return (await res.json()) as FeatureResponse;
+    },
+  });
+
+  const savePlanMutation = useMutation({
+    mutationFn: async () =>
+      apiRequest("/api/billing/company-plan", {
+        method: "POST",
+        body: JSON.stringify({ planCode }),
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["/api/features/me"] });
     },
   });
 
@@ -218,6 +242,35 @@ export default function Parametres() {
                     <SelectItem value="system">Système</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Offre et modules</CardTitle>
+              <CardDescription>Gestion BASIC / PRO / PREMIUM et activation des modules.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex gap-2 items-center">
+                <Select value={planCode} onValueChange={(v: "BASIC" | "PRO" | "PREMIUM") => setPlanCode(v)}>
+                  <SelectTrigger className="w-[220px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="BASIC">BASIC</SelectItem>
+                    <SelectItem value="PRO">PRO</SelectItem>
+                    <SelectItem value="PREMIUM">PREMIUM</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button onClick={() => savePlanMutation.mutate()} disabled={savePlanMutation.isPending}>
+                  Appliquer l’offre
+                </Button>
+              </div>
+              <div className="text-sm text-muted-foreground space-y-1">
+                {Object.entries(featuresQuery.data?.features || {}).map(([k, enabled]) => (
+                  <div key={k}>{k}: <span className="font-medium">{enabled ? "actif" : "inactif"}</span></div>
+                ))}
               </div>
             </CardContent>
           </Card>

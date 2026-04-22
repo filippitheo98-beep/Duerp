@@ -46,6 +46,7 @@ export const duerpDocuments = pgTable("duerp_documents", {
   title: text("title").notNull(),
   version: varchar("version", { length: 20 }).default("1.0"),
   status: varchar("status", { length: 50 }).default("draft"), // draft, pending, approved, archived
+  entryMode: varchar("entry_mode", { length: 20 }).default("auto"), // auto | manual
   
   // Nouvelle structure hiérarchique (Unités de travail au premier niveau)
   workUnitsData: jsonb("work_units_data").$type<WorkUnit[]>().default([]),
@@ -80,6 +81,7 @@ export const actions = pgTable("actions", {
   dueDate: timestamp("due_date"),
   completedAt: timestamp("completed_at"),
   sourceType: varchar("source_type", { length: 20 }), // risk, measure, ai, library, manual
+  originMode: varchar("origin_mode", { length: 20 }).default("manual"), // auto | manual
   sourceId: text("source_id"), // id risque/mesure DUERP ou id bibliothèque
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -174,6 +176,98 @@ export const customMeasures = pgTable("custom_measures", {
   family: varchar("family", { length: 100 }).notNull(),
   measure: text("measure").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const plans = pgTable("plans", {
+  id: serial("id").primaryKey(),
+  code: varchar("code", { length: 30 }).notNull().unique(), // BASIC | PRO | PREMIUM
+  name: varchar("name", { length: 120 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const planFeatures = pgTable("plan_features", {
+  id: serial("id").primaryKey(),
+  planId: integer("plan_id").references(() => plans.id).notNull(),
+  featureKey: varchar("feature_key", { length: 80 }).notNull(),
+  enabled: boolean("enabled").default(true),
+});
+
+export const companySubscriptions = pgTable("company_subscriptions", {
+  id: serial("id").primaryKey(),
+  companyId: integer("company_id").references(() => companies.id).notNull().unique(),
+  planId: integer("plan_id").references(() => plans.id).notNull(),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const companyFeatureOverrides = pgTable("company_feature_overrides", {
+  id: serial("id").primaryKey(),
+  companyId: integer("company_id").references(() => companies.id).notNull(),
+  featureKey: varchar("feature_key", { length: 80 }).notNull(),
+  enabled: boolean("enabled").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const userFeatureOverrides = pgTable("user_feature_overrides", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  featureKey: varchar("feature_key", { length: 80 }).notNull(),
+  enabled: boolean("enabled").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const incidents = pgTable("incidents", {
+  id: serial("id").primaryKey(),
+  companyId: integer("company_id").references(() => companies.id).notNull(),
+  title: text("title").notNull(),
+  description: text("description"),
+  severity: varchar("severity", { length: 20 }).default("medium"),
+  status: varchar("status", { length: 20 }).default("open"),
+  occurredAt: timestamp("occurred_at"),
+  reportedBy: integer("reported_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const audits = pgTable("audits", {
+  id: serial("id").primaryKey(),
+  companyId: integer("company_id").references(() => companies.id).notNull(),
+  title: text("title").notNull(),
+  scope: text("scope"),
+  status: varchar("status", { length: 20 }).default("planned"),
+  dueDate: timestamp("due_date"),
+  auditorId: integer("auditor_id").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const regulatoryItems = pgTable("regulatory_items", {
+  id: serial("id").primaryKey(),
+  companyId: integer("company_id").references(() => companies.id).notNull(),
+  title: text("title").notNull(),
+  reference: text("reference"),
+  category: varchar("category", { length: 50 }).default("general"),
+  status: varchar("status", { length: 20 }).default("to_review"),
+  dueDate: timestamp("due_date"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const managedDocuments = pgTable("managed_documents", {
+  id: serial("id").primaryKey(),
+  companyId: integer("company_id").references(() => companies.id).notNull(),
+  title: text("title").notNull(),
+  documentType: varchar("document_type", { length: 50 }).default("procedure"),
+  version: varchar("version", { length: 20 }).default("1.0"),
+  status: varchar("status", { length: 20 }).default("draft"),
+  ownerId: integer("owner_id").references(() => users.id),
+  fileUrl: text("file_url"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 // Comments and collaboration
@@ -598,6 +692,17 @@ export type GenerateRisksRequest = z.infer<typeof generateRisksRequestSchema>;
 export interface GenerateRisksResponse {
   risks: Risk[];
 }
+
+export const FEATURE_KEYS = [
+  "duerp_core",
+  "action_tracking",
+  "incident_management",
+  "audits_inspections",
+  "regulatory_watch",
+  "document_management",
+] as const;
+
+export type FeatureKey = (typeof FEATURE_KEYS)[number];
 
 // Utility functions for risk calculation
 export const GRAVITY_VALUES = {

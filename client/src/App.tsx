@@ -21,6 +21,12 @@ import Setup from "@/pages/Setup";
 import { ThemeProvider } from "./components/ThemeProvider";
 import { AuthGuard } from "./components/AuthGuard";
 import { AdminGuard } from "./components/AdminGuard";
+import { FeaturesProvider } from "./hooks/useFeatures";
+import DuerpStart from "./pages/duerp-start";
+import IncidentsPage from "./pages/incidents";
+import AuditsPage from "./pages/audits";
+import RegulatoryPage from "./pages/regulatory";
+import ManagedDocumentsPage from "./pages/managed-documents";
 
 function Router() {
   return (
@@ -46,6 +52,11 @@ function Router() {
       <Route path="/duerp-generator">
         <AuthGuard>
           <NewDuerpGenerator />
+        </AuthGuard>
+      </Route>
+      <Route path="/duerp-start">
+        <AuthGuard>
+          <DuerpStart />
         </AuthGuard>
       </Route>
       <Route path="/documents">
@@ -78,6 +89,26 @@ function Router() {
           <Admin />
         </AdminGuard>
       </Route>
+      <Route path="/incidents">
+        <AuthGuard>
+          <IncidentsPage />
+        </AuthGuard>
+      </Route>
+      <Route path="/audits">
+        <AuthGuard>
+          <AuditsPage />
+        </AuthGuard>
+      </Route>
+      <Route path="/regulatory">
+        <AuthGuard>
+          <RegulatoryPage />
+        </AuthGuard>
+      </Route>
+      <Route path="/managed-documents">
+        <AuthGuard>
+          <ManagedDocumentsPage />
+        </AuthGuard>
+      </Route>
 
       <Route component={NotFound} />
     </Switch>
@@ -88,10 +119,12 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider defaultTheme="light" storageKey="duerp-theme">
-        <TooltipProvider>
-          <Router />
-          <Toaster />
-        </TooltipProvider>
+        <FeaturesProvider>
+          <TooltipProvider>
+            <Router />
+            <Toaster />
+          </TooltipProvider>
+        </FeaturesProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );

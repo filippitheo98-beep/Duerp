@@ -29,6 +29,14 @@ import { db } from "./db";
 import { eq, desc, asc, count, lt, ne, sql, ilike, or, and, inArray, gt } from "drizzle-orm";
 import { DUERP_JSON_SYSTEM_PROMPT } from "./ai-prompts";
 import { buildCompactDocumentsBlock, normalizeText } from "./ai-context";
+import { registerFeatureRoutes } from "./routes/features";
+import { registerIncidentRoutes } from "./routes/incidents";
+import { registerAuditRoutes } from "./routes/audits";
+import { registerRegulatoryRoutes } from "./routes/regulatory";
+import { registerManagedDocumentsRoutes } from "./routes/documents-module";
+import { ensureFeatureTablesSeeded } from "./services/featureAccess";
+import { registerDuerpDomainRoutes } from "./routes/duerp";
+import { registerActionsDomainRoutes } from "./routes/actions";
 
 // Helper function to extract risks from hierarchical structure with full metadata
 interface HierarchicalRisk extends Risk {
@@ -72,6 +80,109 @@ function extractHierarchicalRisks(sites: Site[]): HierarchicalRisk[] {
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
+
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS plans (
+      id SERIAL PRIMARY KEY,
+      code VARCHAR(30) UNIQUE NOT NULL,
+      name VARCHAR(120) NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS plan_features (
+      id SERIAL PRIMARY KEY,
+      plan_id INTEGER NOT NULL REFERENCES plans(id),
+      feature_key VARCHAR(80) NOT NULL,
+      enabled BOOLEAN DEFAULT TRUE
+    )
+  `);
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS company_subscriptions (
+      id SERIAL PRIMARY KEY,
+      company_id INTEGER UNIQUE NOT NULL REFERENCES companies(id),
+      plan_id INTEGER NOT NULL REFERENCES plans(id),
+      is_active BOOLEAN DEFAULT TRUE,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS company_feature_overrides (
+      id SERIAL PRIMARY KEY,
+      company_id INTEGER NOT NULL REFERENCES companies(id),
+      feature_key VARCHAR(80) NOT NULL,
+      enabled BOOLEAN NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS user_feature_overrides (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id),
+      feature_key VARCHAR(80) NOT NULL,
+      enabled BOOLEAN NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS incidents (
+      id SERIAL PRIMARY KEY,
+      company_id INTEGER NOT NULL REFERENCES companies(id),
+      title TEXT NOT NULL,
+      description TEXT,
+      severity VARCHAR(20) DEFAULT 'medium',
+      status VARCHAR(20) DEFAULT 'open',
+      occurred_at TIMESTAMP,
+      reported_by INTEGER REFERENCES users(id),
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS audits (
+      id SERIAL PRIMARY KEY,
+      company_id INTEGER NOT NULL REFERENCES companies(id),
+      title TEXT NOT NULL,
+      scope TEXT,
+      status VARCHAR(20) DEFAULT 'planned',
+      due_date TIMESTAMP,
+      auditor_id INTEGER REFERENCES users(id),
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS regulatory_items (
+      id SERIAL PRIMARY KEY,
+      company_id INTEGER NOT NULL REFERENCES companies(id),
+      title TEXT NOT NULL,
+      reference TEXT,
+      category VARCHAR(50) DEFAULT 'general',
+      status VARCHAR(20) DEFAULT 'to_review',
+      due_date TIMESTAMP,
+      notes TEXT,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS managed_documents (
+      id SERIAL PRIMARY KEY,
+      company_id INTEGER NOT NULL REFERENCES companies(id),
+      title TEXT NOT NULL,
+      document_type VARCHAR(50) DEFAULT 'procedure',
+      version VARCHAR(20) DEFAULT '1.0',
+      status VARCHAR(20) DEFAULT 'draft',
+      owner_id INTEGER REFERENCES users(id),
+      file_url TEXT,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  await ensureFeatureTablesSeeded();
 
   // --- Configuration OpenAI par utilisateur ---
   // L'utilisateur se connecte d'abord, puis configure sa propre clé.
@@ -141,6 +252,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(500).json({ message: e?.message || "Erreur écriture config" });
     }
   });
+
+  registerFeatureRoutes(app);
+  registerDuerpDomainRoutes(app);
+  registerActionsDomainRoutes(app);
+  registerIncidentRoutes(app);
+  registerAuditRoutes(app);
+  registerRegulatoryRoutes(app);
+  registerManagedDocumentsRoutes(app);
 
   // --- Synchronisation multi-PC (last-write-wins, base locale outbox_events) ---
   // Note : aujourd'hui, les mutations ne créent pas encore systématiquement d'événements outbox.
@@ -1245,7 +1364,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/duerp/save', isAuthenticated, async (req: any, res) => {
     try {
-      const { companyId, title, workUnitsData, sites, locations, workStations, finalRisks, preventionMeasures } = req.body;
+      const { companyId, title, entryMode, workUnitsData, sites, locations, workStations, finalRisks, preventionMeasures } = req.body;
       console.log(`[SAVE POST] companyId=${companyId} title=${title} workUnitsData=${(workUnitsData||[]).length} finalRisks=${(finalRisks||[]).length}`);
       
       if (!companyId || !title) {
@@ -1257,6 +1376,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const document = await storage.createDuerpDocument({
         companyId,
         title,
+        entryMode: entryMode === "manual" ? "manual" : "auto",
         workUnitsData: workUnitsData || [],
         sites: sites || [],
         locations: locations || [],
@@ -1329,13 +1449,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put('/api/duerp/document/:id', async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const { title, workUnitsData, sites, locations, workStations, finalRisks, preventionMeasures } = req.body;
+      const { title, entryMode, workUnitsData, sites, locations, workStations, finalRisks, preventionMeasures } = req.body;
       console.log(`[SAVE PUT] id=${id} workUnitsData=${(workUnitsData||[]).length} finalRisks=${(finalRisks||[]).length} sites=${(sites||[]).length}`);
       
       const [updatedDocument] = await db
         .update(duerpDocuments)
         .set({
           title,
+          entryMode: entryMode === "manual" ? "manual" : "auto",
           workUnitsData: workUnitsData || [],
           sites: sites || [],
           locations,
